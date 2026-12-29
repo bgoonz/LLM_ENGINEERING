@@ -1,4 +1,4 @@
-from openai import OpenAI
+from sentence_transformers import SentenceTransformer
 from dotenv import load_dotenv
 from chromadb import PersistentClient
 from litellm import completion
@@ -9,17 +9,16 @@ from tenacity import retry, wait_exponential
 
 load_dotenv(override=True)
 
-# MODEL = "openai/gpt-6-luna"
-MODEL = "groq/openai/gpt-oss-120b"
+MODEL = "anthropic/claude-haiku-5-5"
 DB_NAME = str(Path(__file__).parent.parent / "preprocessed_db")
 KNOWLEDGE_BASE_PATH = Path(__file__).parent.parent / "knowledge-base"
 SUMMARIES_PATH = Path(__file__).parent.parent / "summaries"
 
 collection_name = "docs"
-embedding_model = "text-embedding-3-large"
+embedding_model = "all-MiniLM-L6-v2"
 wait = wait_exponential(multiplier=1, min=10, max=240)
 
-openai = OpenAI()
+embedder = SentenceTransformer(embedding_model)
 
 chroma = PersistentClient(path=DB_NAME)
 collection = chroma.get_or_create_collection(collection_name)
@@ -68,7 +67,7 @@ Reply only with the list of ranked chunk ids, nothing else. Include all the chun
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
-    response = completion(model=MODEL, messages=messages, response_format=RankOrder)
+    response = completion(model=MODEL, thinking={"type": "disabled"}, messages=messages, response_format=RankOrder)
     reply = response.choices[0].message.content
     order = RankOrder.model_validate_json(reply).order
     return [chunks[i - 1] for i in order]
@@ -113,7 +112,7 @@ user: What role covers? -> Query: What role FooBar covers?
 
 IMPORTANT: Respond ONLY with the precise knowledgebase query, nothing else.
 """
-    response = completion(model=MODEL, messages=[{"role": "system", "content": message}])
+    response = completion(model=MODEL, thinking={"type": "disabled"}, messages=[{"role": "user", "content": message}])
     return response.choices[0].message.content
 
 
@@ -127,7 +126,7 @@ def merge_chunks(chunks, reranked):
 
 
 def fetch_context_unranked(question):
-    query = openai.embeddings.create(model=embedding_model, input=[question]).data[0].embedding
+    query = embedder.encode(question).tolist()
     results = collection.query(query_embeddings=[query], n_results=RETRIEVAL_K)
     chunks = []
     for result in zip(results["documents"][0], results["metadatas"][0]):
@@ -152,5 +151,5 @@ def answer_question(question: str, history: list[dict] = []) -> tuple[str, list]
     """
     chunks = fetch_context(question, history)
     messages = make_rag_messages(question, history, chunks)
-    response = completion(model=MODEL, messages=messages)
+    response = completion(model=MODEL, thinking={"type": "disabled"}, messages=messages)
     return response.choices[0].message.content, chunks

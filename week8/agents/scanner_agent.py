@@ -1,3 +1,4 @@
+import os
 from typing import Optional, List
 from openai import OpenAI
 from agents.deals import ScrapedDeal, DealSelection
@@ -5,7 +6,7 @@ from agents.agent import Agent
 
 
 class ScannerAgent(Agent):
-    MODEL = "gpt-6-luna"
+    MODEL = "claude-haiku-5-5"
 
     SYSTEM_PROMPT = """You identify and summarize the 5 most detailed deals from a list, by selecting deals that have the most detailed, high quality description and the most clear price.
     Respond strictly in JSON with no explanation, using this format. You should provide the price as a number derived from the description. If the price of a deal isn't clear, do not include that deal in your response.
@@ -29,10 +30,10 @@ class ScannerAgent(Agent):
 
     def __init__(self):
         """
-        Set up this instance by initializing OpenAI
+        Set up this instance by connecting to Claude
         """
         self.log("Scanner Agent is initializing")
-        self.openai = OpenAI()
+        self.openai = OpenAI(api_key=os.getenv("ANTHROPIC_API_KEY"), base_url="https://api.anthropic.com/v1/")
         self.log("Scanner Agent is ready")
 
     def fetch_deals(self, memory) -> List[ScrapedDeal]:
@@ -66,7 +67,7 @@ class ScannerAgent(Agent):
         scraped = self.fetch_deals(memory)
         if scraped:
             user_prompt = self.make_user_prompt(scraped)
-            self.log("Scanner Agent is calling OpenAI using Structured Outputs")
+            self.log("Scanner Agent is calling Claude using Structured Outputs")
             result = self.openai.chat.completions.parse(
                 model=self.MODEL,
                 messages=[
@@ -79,7 +80,7 @@ class ScannerAgent(Agent):
             result = result.choices[0].message.parsed
             result.deals = [deal for deal in result.deals if deal.price > 0]
             self.log(
-                f"Scanner Agent received {len(result.deals)} selected deals with price>0 from OpenAI"
+                f"Scanner Agent received {len(result.deals)} selected deals with price>0 from Claude"
             )
             return result
         return None

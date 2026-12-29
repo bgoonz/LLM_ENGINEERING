@@ -1,3 +1,4 @@
+import os
 from typing import Optional, List, Dict
 from agents.agent import Agent
 from agents.deals import Deal, Opportunity
@@ -11,7 +12,7 @@ import json
 class AutonomousPlanningAgent(Agent):
     name = "Autonomous Planning Agent"
     color = Agent.GREEN
-    MODEL = "gpt-5.1"
+    MODEL = "claude-sonnet-5-5"
 
     def __init__(self, collection):
         """
@@ -21,7 +22,7 @@ class AutonomousPlanningAgent(Agent):
         self.scanner = ScannerAgent()
         self.ensemble = EnsembleAgent(collection)
         self.messenger = MessagingAgent()
-        self.openai = OpenAI()
+        self.openai = OpenAI(api_key=os.getenv("ANTHROPIC_API_KEY"), base_url="https://api.anthropic.com/v1/")
         self.memory = None
         self.opportunity = None
         self.log("Autonomous Planning Agent is ready")
