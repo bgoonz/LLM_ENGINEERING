@@ -1,4 +1,16 @@
 {
+  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
   "python.terminal.activateEnvironment": false,
-  "python-envs.terminal.autoActivationType": "off"
+  "python-envs.terminal.autoActivationType": "off",
+  "notebook.consolidatedRunButton": false,
+  "jupyter.kernels.excludePythonEnvironments": [
+    "C:\\Python312\\python.exe",
+    "C:\\Python310\\python.exe",
+    "~\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "~\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe",
+    "~\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe",
+    "~\\AppData\\Local\\Microsoft\\WindowsApps\\python3.10.exe",
+    "~\\AppData\\Roaming\\uv\\python\\cpython-3.12.12-windows-x86_64-none\\python.exe",
+    "~\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe"
+  ]
 }
