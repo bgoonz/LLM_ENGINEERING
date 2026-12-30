@@ -1,17 +1,19 @@
+import os
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from chromadb import PersistentClient
 from tqdm import tqdm
-from litellm import completion
+from openai import OpenAI
 from multiprocessing import Pool
 from tenacity import retry, wait_exponential
 
 
 load_dotenv(override=True)
 
-MODEL = "anthropic/claude-haiku-5-5"
+MODEL = "claude-haiku-5-5"
+openai = OpenAI(api_key=os.getenv("ANTHROPIC_API_KEY"), base_url="https://api.anthropic.com/v1/")
 
 DB_NAME = str(Path(__file__).parent.parent / "preprocessed_db")
 collection_name = "docs"
@@ -100,9 +102,9 @@ def make_messages(document):
 @retry(wait=wait)
 def process_document(document):
     messages = make_messages(document)
-    response = completion(model=MODEL, thinking={"type": "disabled"}, messages=messages, response_format=Chunks, max_tokens=16000)
-    reply = response.choices[0].message.content
-    doc_as_chunks = Chunks.model_validate_json(reply).chunks
+    # The OpenAI client enforces the Chunks schema strictly; litellm sometimes returned malformed chunks here
+    response = openai.chat.completions.parse(model=MODEL, reasoning_effort="none", messages=messages, response_format=Chunks, max_tokens=16000)
+    doc_as_chunks = response.choices[0].message.parsed.chunks
     return [chunk.as_result(document) for chunk in doc_as_chunks]
 
 

@@ -2,6 +2,7 @@ import networkx as nx
 import matplotlib.pyplot as plt
 from typing import List, Dict
 import math
+import os
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -10,7 +11,11 @@ load_dotenv(override=True)
 
 class TokenPredictor:
     def __init__(self, model_name: str):
-        self.client = OpenAI()
+        # Claude doesn't provide token probabilities, so without an OpenAI key, use a local Ollama model
+        if os.getenv("OPENAI_API_KEY"):
+            self.client = OpenAI()
+        else:
+            self.client = OpenAI(api_key="ollama", base_url="http://localhost:11434/v1")
         self.messages = []
         self.predictions = []
         self.model_name = model_name
